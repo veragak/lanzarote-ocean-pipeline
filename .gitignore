@@ -4,3 +4,5 @@
 data/
 # My private learning journal
 *.docx
+# configuration files for Visual Studio Code
+.vscode/
