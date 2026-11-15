@@ -31,7 +31,7 @@ sea_temp_daily = sea_temp_hourly.groupby(sea_temp_hourly["time"].dt.date)["sea_s
 print("\n=== SEA TEMPERATURE (daily) ===")
 print("First rows:")
 print(sea_temp_daily.head())   # first 5 rows (days)
-print("Rows, columns:", sea_temp_daily.shape)    # (number of rows, number of columns) -> (1453, 2)
+print("Rows, columns:", sea_temp_daily.shape)    
 
 # Show only the rows (days) with fewer than 24 hours of data
 print("\n=== DAYS WITH MISSING HOURS ===")
@@ -49,7 +49,7 @@ waves_daily = pd.DataFrame(marine["daily"])
 print("\n=== WAVES (daily) ===")
 print("First rows:")
 print(waves_daily.head())
-print("Rows, columns:", waves_daily.shape)    # -> (1453, 4)
+print("Rows, columns:", waves_daily.shape)  
 
 # Load the raw weather data
 with open("data/raw/weather_puerto_del_carmen.json") as f:
@@ -68,7 +68,7 @@ weather_daily = pd.DataFrame(weather["daily"])
 print("\n=== WEATHER (daily) ===")
 print("First rows:")
 print(weather_daily.head())
-print("Rows, columns:", weather_daily.shape)    # -> (1453, 6)
+print("Rows, columns:", weather_daily.shape)   
 
 # --- Join the three tables by day ---
 
@@ -91,8 +91,8 @@ daily = sea_temp_daily.merge(waves_daily, on="time").merge(weather_daily, on="ti
 print("\n=== ALL DATA JOINED (daily) ===")
 print("First rows:")
 print(daily.head())
-print("Rows, columns:", daily.shape)            # -> (1453, 11)
-print("Columns:", list(daily.columns))         # all column names, even if the table is too wide
+print("Rows, columns:", daily.shape)           
+print("Columns:", list(daily.columns))         # all column names
 
 # --- Save the clean daily table ---
 from pathlib import Path
