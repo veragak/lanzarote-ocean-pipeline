@@ -93,3 +93,15 @@ print("First rows:")
 print(daily.head())
 print("Rows, columns:", daily.shape)            # -> (1453, 11)
 print("Columns:", list(daily.columns))         # all column names, even if the table is too wide
+
+# --- Save the clean daily table ---
+from pathlib import Path
+
+# Create the data/clean folderha
+Path("data/clean").mkdir(parents=True, exist_ok=True)
+
+# Save the table as a CSV file (a plain table that Excel and BigQuery can read)
+# index=False -> don't save the row numbers 0, 1, 2... (they are not data)
+daily.to_csv("data/clean/daily_puerto_del_carmen.csv", index=False)
+
+print("\nClean data saved! -> data/clean/daily_puerto_del_carmen.csv")
