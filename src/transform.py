@@ -11,26 +11,29 @@ with open("data/raw/marine_puerto_del_carmen.json") as f:
 # Each ROW is one hour. There are 2 COLUMNS:
 #   time                    -> the hour, e.g. "2022-11-23T06:00"
 #   sea_surface_temperature -> the sea temperature at that hour (°C)
-sst = pd.DataFrame(marine["hourly"])
+sea_temp_hourly = pd.DataFrame(marine["hourly"])
 
-print(sst.head())   # first 5 rows (hours)
-print(sst.shape)    # (number of rows, number of columns) -> (34872, 2)
+print("\n=== SEA TEMPERATURE (hourly) ===")
+print(sea_temp_hourly.head())   # first 5 rows (hours)
+print(sea_temp_hourly.shape)    # (number of rows, number of columns) -> (34872, 2)
 
 # Turn the time text into real dates, so pandas can group by day
-sst["time"] = pd.to_datetime(sst["time"])
+sea_temp_hourly["time"] = pd.to_datetime(sea_temp_hourly["time"])
 
 # Group the 24 hours of each day into one row
 # Each ROW is now one day. The day itself is the index (the row label on
 # the left), not a column. There are 2 COLUMNS:
 #   mean  -> the daily average sea temperature (°C)
 #   count -> how many hours of that day had data (24 = complete day)
-sst_daily = sst.groupby(sst["time"].dt.date)["sea_surface_temperature"].agg(["mean", "count"])
+sea_temp_daily = sea_temp_hourly.groupby(sea_temp_hourly["time"].dt.date)["sea_surface_temperature"].agg(["mean", "count"])
 
-print(sst_daily.head())   # first 5 rows (days)
-print(sst_daily.shape)    # (number of rows, number of columns) -> (1453, 2)
+print("\n=== SEA TEMPERATURE (daily) ===")
+print(sea_temp_daily.head())   # first 5 rows (days)
+print(sea_temp_daily.shape)    # (number of rows, number of columns) -> (1453, 2)
 
 # Show only the rows (days) with fewer than 24 hours of data
-print(sst_daily[sst_daily["count"] < 24])
+print("\n=== DAYS WITH MISSING HOURS ===")
+print(sea_temp_daily[sea_temp_daily["count"] < 24])
 
 # Turn the daily part (waves) into a table
 # Each ROW is one day. There are 4 COLUMNS:
@@ -38,11 +41,11 @@ print(sst_daily[sst_daily["count"] < 24])
 #   wave_height_max         -> highest waves of the day (m)
 #   wave_direction_dominant -> where the waves come from (°)
 #   wave_period_max         -> longest time between waves (s)
-waves = pd.DataFrame(marine["daily"])
+waves_daily = pd.DataFrame(marine["daily"])
 
-print(waves.head())
-print(waves.shape)
-
+print("\n=== WAVES (daily) ===")
+print(waves_daily.head())
+print(waves_daily.shape)    # -> (1453, 4)
 
 # Load the raw weather data
 with open("data/raw/weather_puerto_del_carmen.json") as f:
@@ -58,6 +61,29 @@ with open("data/raw/weather_puerto_del_carmen.json") as f:
 #   shortwave_radiation_sum     -> solar energy of the day (MJ/m²)
 weather_daily = pd.DataFrame(weather["daily"])
 
-
+print("\n=== WEATHER (daily) ===")
 print(weather_daily.head())
-print(weather_daily.shape)
+print(weather_daily.shape)    # -> (1453, 6)
+
+# --- Join the three tables by day ---
+
+# 1. Move the day from the index back into a normal column called "time"
+sea_temp_daily = sea_temp_daily.reset_index()
+
+# 2. Give the sea temperature columns clearer names
+sea_temp_daily = sea_temp_daily.rename(columns={"mean": "sea_temp_mean", "count": "sea_temp_hours"})
+
+# 3. Make "time" a real date in all three tables, so they match exactly
+sea_temp_daily["time"] = pd.to_datetime(sea_temp_daily["time"])
+waves_daily["time"] = pd.to_datetime(waves_daily["time"])
+weather_daily["time"] = pd.to_datetime(weather_daily["time"])
+
+# 4. Join: match the rows that have the same "time"
+# Each ROW is one day. There are 11 COLUMNS: time + 2 (sea temperature)
+# + 3 (waves) + 5 (weather)
+daily = sea_temp_daily.merge(waves_daily, on="time").merge(weather_daily, on="time")
+
+print("\n=== ALL DATA JOINED (daily) ===")
+print(daily.head())
+print(daily.shape)              # -> (1453, 11)
+print(list(daily.columns))      # all column names, even if the table is too wide
