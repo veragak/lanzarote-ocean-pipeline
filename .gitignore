@@ -1,2 +1,6 @@
 # Mac system files
 .DS_Store
+# Data files (downloaded by the code, not stored in Git)
+data/
+# My private learning journal
+*.docx
