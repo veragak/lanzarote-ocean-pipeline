@@ -18,3 +18,16 @@ with open("data/raw/marine_puerto_del_carmen.json", "w") as f:
 
 print("Data saved!")
 
+
+# Getting wind temperature and others
+WEATHER_URL = "https://archive-api.open-meteo.com/v1/archive?latitude=28.9231&longitude=-13.6658&start_date=2022-11-23&end_date=2026-11-14&daily=wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,temperature_2m_mean,shortwave_radiation_sum&timezone=Atlantic/Canary"
+
+# Call the API and read the answer as JSON
+weather_response = requests.get(WEATHER_URL)
+weather_data = weather_response.json()
+
+# Save the weather data exactly as it arrived (raw), so it can always be re-processed
+with open("data/raw/weather_puerto_del_carmen.json", "w") as f:
+    json.dump(weather_data, f)
+
+print("Weather data saved!")
