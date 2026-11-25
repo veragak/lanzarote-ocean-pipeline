@@ -1,0 +1,22 @@
+version: 2
+
+# Documentation and tests for my models
+models:
+  - name: monthly_sea_temp
+    description: "Average sea temperature per month in Puerto del Carmen, complete years 2023-2025"
+    columns:
+      - name: month
+        description: "Month number, 1 = January ... 12 = December"
+        tests:
+          - unique
+          - not_null
+          - accepted_values:
+              arguments:
+                values: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+                quote: false
+      - name: avg_sea_temp
+        description: "Average daily sea surface temperature of the month (°C)"
+        tests:
+          - not_null
+      - name: days_with_data
+        description: "How many days of that month had a sea temperature value (the 12-day gap lowers February 2025)"

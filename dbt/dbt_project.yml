@@ -1,0 +1,14 @@
+# The dbt project: transformations inside BigQuery, written in SQL
+name: lanzarote_ocean
+version: "1.0.0"
+
+# Which connection to use (defined in profiles.yml)
+profile: lanzarote_ocean
+
+# Where the SQL models live
+model-paths: ["models"]
+
+models:
+  lanzarote_ocean:
+    # Save every model as a real table in BigQuery
+    +materialized: table

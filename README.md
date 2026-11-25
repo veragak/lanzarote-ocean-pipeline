@@ -16,8 +16,8 @@ An end-to-end data project about the island where I grew up. It combines ocean a
 |---|---|---|
 | 1.1 Extract | Download 4 years of ocean and weather data from the Open-Meteo APIs and keep the raw JSON unchanged | ✅ Done |
 | 1.2 Transform | Hourly sea temperature → daily values, data quality check, join with daily waves and weather into one clean table | ✅ Done |
-| 1.3 Load | Load the clean table into Google BigQuery and query it with SQL | 🔜 Next |
-| 1.4 Automate | Daily refresh with GitHub Actions | ⏳ Planned |
+| 1.3 Load | Load the clean table into Google BigQuery (`lanzarote-ocean.ocean.daily`) and query it with SQL | ✅ Done |
+| 1.4 Automate | Daily refresh with GitHub Actions | 🔜 Next |
 | 2 | Sentinel-2 satellite images (STAC), NDVI time series of La Geria vineyards | ⏳ Planned |
 | 3 | Machine learning: sea temperature forecast and land-cover classification | ⏳ Planned |
 | 4 | Interactive dashboard and map | ⏳ Planned |
@@ -42,8 +42,23 @@ Open-Meteo APIs ──► extract.py ──► data/raw/*.json        (raw, neve
                                                     1,453 days × 11 columns
                                         │
                                         ▼
-                                  load.py ──► BigQuery     (next)
+                                  load.py ──► BigQuery: lanzarote-ocean.ocean.daily
+                                                    queried with SQL
 ```
+
+Example query (monthly average sea temperature, complete years):
+
+```sql
+SELECT
+  EXTRACT(MONTH FROM time) AS month,
+  ROUND(AVG(sea_temp_mean), 1) AS avg_sea_temp
+FROM `lanzarote-ocean.ocean.daily`
+WHERE time BETWEEN '2023-01-01' AND '2025-12-31'
+GROUP BY month
+ORDER BY month
+```
+
+The result matches the same calculation done in pandas, which validates the load.
 
 ## What I found so far
 
@@ -61,8 +76,8 @@ The sea is coldest in February–March (~19 °C) and warmest in August (~23.5 °
 
 ## Tech stack
 
-- **Now:** Python, pandas, requests, Git/GitHub, VS Code, conda
-- **Next:** Google BigQuery (SQL), GitHub Actions
+- **Now:** Python, pandas, requests, Google BigQuery (SQL, Python client), Google Cloud CLI, Git/GitHub, VS Code, conda
+- **Next:** GitHub Actions, dbt
 - **Planned:** PySTAC, Xarray, Rasterio, GeoPandas, scikit-learn / XGBoost, QGIS, Streamlit
 
 ## How to run
@@ -70,10 +85,14 @@ The sea is coldest in February–March (~19 °C) and warmest in August (~23.5 °
 ```bash
 conda create -n lanzarote python=3.12
 conda activate lanzarote
-pip install pandas requests
+pip install pandas requests google-cloud-bigquery pyarrow pandas-gbq
 
 python src/extract.py     # download raw data into data/raw/
 python src/transform.py   # build the clean daily table in data/clean/
+
+# Load to BigQuery (needs a Google Cloud project and a login)
+gcloud auth application-default login
+python src/load.py        # upload the table to BigQuery
 ```
 
 ## Author

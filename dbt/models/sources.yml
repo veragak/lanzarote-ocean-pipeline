@@ -1,0 +1,16 @@
+version: 2
+
+# The raw table that load.py creates. dbt reads from it but never changes it.
+sources:
+  - name: ocean
+    database: lanzarote-ocean
+    schema: ocean
+    tables:
+      - name: daily
+        description: "One row per day: sea temperature, waves and weather in Puerto del Carmen (loaded by load.py)"
+        columns:
+          - name: time
+            description: "The day"
+            tests:
+              - unique      # each day appears only once
+              - not_null    # no row without a date

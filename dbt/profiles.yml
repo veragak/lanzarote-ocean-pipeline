@@ -1,0 +1,12 @@
+# How dbt connects to BigQuery
+# method: oauth -> use my gcloud login (no keys or passwords in this file)
+lanzarote_ocean:
+  target: dev
+  outputs:
+    dev:
+      type: bigquery
+      method: oauth
+      project: lanzarote-ocean
+      dataset: ocean
+      location: EU
+      threads: 1

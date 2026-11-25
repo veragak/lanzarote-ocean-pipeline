@@ -6,3 +6,8 @@ data/
 *.docx
 # configuration files for Visual Studio Code
 .vscode/
+
+# dbt build output and logs (recreated on every run)
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
