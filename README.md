@@ -17,6 +17,7 @@ An end-to-end data project about the island where I grew up. It combines ocean a
 | 1.1 Extract | Download 4 years of ocean and weather data from the Open-Meteo APIs and keep the raw JSON unchanged | ✅ Done |
 | 1.2 Transform | Hourly sea temperature → daily values, data quality check, join with daily waves and weather into one clean table | ✅ Done |
 | 1.3 Load | Load the clean table into Google BigQuery (`lanzarote-ocean.ocean.daily`) and query it with SQL | ✅ Done |
+| 1.3b Model | dbt models on BigQuery: monthly summaries of sea temperature and waves, with data tests | ✅ Done |
 | 1.4 Automate | Daily refresh with GitHub Actions | 🔜 Next |
 | 2 | Sentinel-2 satellite images (STAC), NDVI time series of La Geria vineyards | ⏳ Planned |
 | 3 | Machine learning: sea temperature forecast and land-cover classification | ⏳ Planned |
@@ -43,22 +44,39 @@ Open-Meteo APIs ──► extract.py ──► data/raw/*.json        (raw, neve
                                         │
                                         ▼
                                   load.py ──► BigQuery: lanzarote-ocean.ocean.daily
-                                                    queried with SQL
+                                        │
+                                        ▼
+                                  dbt (SQL) ──► ocean.monthly_sea_temp
+                                            ──► ocean.monthly_waves
 ```
 
-Example query (monthly average sea temperature, complete years):
+## dbt models
+
+The `dbt/` folder transforms the daily table inside BigQuery with SQL. Each model becomes a table:
+
+| Model | What it contains |
+|---|---|
+| [`monthly_sea_temp`](dbt/models/monthly_sea_temp.sql) | Average sea temperature per month (2023–2025) and the number of days with data |
+| [`monthly_waves`](dbt/models/monthly_waves.sql) | Average daily maximum wave height and highest wave per month (2023–2025) |
+
+Data tests ([`sources.yml`](dbt/models/sources.yml), [`schema.yml`](dbt/models/schema.yml)), 10 in total, all passing:
+
+- the source table has exactly one row per day (`time` is unique and not null)
+- each summary has one row per month, with month values 1–12 and no missing averages
 
 ```sql
+-- dbt/models/monthly_sea_temp.sql
 SELECT
   EXTRACT(MONTH FROM time) AS month,
-  ROUND(AVG(sea_temp_mean), 1) AS avg_sea_temp
-FROM `lanzarote-ocean.ocean.daily`
+  ROUND(AVG(sea_temp_mean), 1) AS avg_sea_temp,
+  COUNT(sea_temp_mean) AS days_with_data
+FROM {{ source('ocean', 'daily') }}
 WHERE time BETWEEN '2023-01-01' AND '2025-12-31'
 GROUP BY month
 ORDER BY month
 ```
 
-The result matches the same calculation done in pandas, which validates the load.
+The monthly averages match the same calculation done in pandas, which validates the load.
 
 ## What I found so far
 
@@ -72,12 +90,14 @@ The result matches the same calculation done in pandas, which validates the load
 
 The sea is coldest in February–March (~19 °C) and warmest in August (~23.5 °C): a range of only about 4.5 °C over the year.
 
+**Waves through the year** (from `monthly_waves`): the biggest waves on average come in February–March (winter Atlantic storms, ~1.1 m daily maximum) and the calmest months are June and October (~0.8 m). The highest wave in 2023–2025 was 2.74 m, in April. Waves stay small because Puerto del Carmen is on the sheltered south-east coast.
+
 **Wind and waves.** On 82% of days, the dominant wave direction is within 45° of the dominant wind direction, and on about 6 in 10 days both come from the north-east quadrant: the signature of the trade winds (alisios).
 
 ## Tech stack
 
-- **Now:** Python, pandas, requests, Google BigQuery (SQL, Python client), Google Cloud CLI, Git/GitHub, VS Code, conda
-- **Next:** GitHub Actions, dbt
+- **Now:** Python, pandas, requests, Google BigQuery (SQL, Python client), dbt (models, tests), Google Cloud CLI, Git/GitHub, VS Code, conda
+- **Next:** GitHub Actions
 - **Planned:** PySTAC, Xarray, Rasterio, GeoPandas, scikit-learn / XGBoost, QGIS, Streamlit
 
 ## How to run
@@ -85,7 +105,7 @@ The sea is coldest in February–March (~19 °C) and warmest in August (~23.5 °
 ```bash
 conda create -n lanzarote python=3.12
 conda activate lanzarote
-pip install pandas requests google-cloud-bigquery pyarrow pandas-gbq
+pip install pandas requests google-cloud-bigquery pyarrow pandas-gbq dbt-bigquery
 
 python src/extract.py     # download raw data into data/raw/
 python src/transform.py   # build the clean daily table in data/clean/
@@ -93,6 +113,11 @@ python src/transform.py   # build the clean daily table in data/clean/
 # Load to BigQuery (needs a Google Cloud project and a login)
 gcloud auth application-default login
 python src/load.py        # upload the table to BigQuery
+
+# Build and test the dbt models
+cd dbt
+dbt run                   # create the monthly tables in BigQuery
+dbt test                  # run the data tests
 ```
 
 ## Author
