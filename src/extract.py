@@ -3,10 +3,14 @@ from the Open-Meteo Marine API and save the raw response."""
 
 import json
 import requests
+from datetime import date
+
+END_DATE = date.today().isoformat()
+print("End date:", END_DATE)
 
 # Daily wave data + hourly sea surface temperature, from the first day
 # SST is available (2022-11-23), in Canary Islands time
-URL = "https://marine-api.open-meteo.com/v1/marine?latitude=28.9231&longitude=-13.6658&daily=wave_height_max,wave_direction_dominant,wave_period_max&hourly=sea_surface_temperature&start_date=2022-11-23&end_date=2026-11-14&timezone=Atlantic/Canary"
+URL = f"https://marine-api.open-meteo.com/v1/marine?latitude=28.9231&longitude=-13.6658&daily=wave_height_max,wave_direction_dominant,wave_period_max&hourly=sea_surface_temperature&start_date=2022-11-23&end_date={END_DATE}&timezone=Atlantic/Canary"
 
 # Call the API and read the answer as JSON
 response = requests.get(URL)
@@ -20,7 +24,7 @@ print("Data saved!")
 
 
 # Getting wind temperature and others
-WEATHER_URL = "https://archive-api.open-meteo.com/v1/archive?latitude=28.9231&longitude=-13.6658&start_date=2022-11-23&end_date=2026-11-14&daily=wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,temperature_2m_mean,shortwave_radiation_sum&timezone=Atlantic/Canary"
+WEATHER_URL = f"https://archive-api.open-meteo.com/v1/archive?latitude=28.9231&longitude=-13.6658&start_date=2022-11-23&end_date={END_DATE}&daily=wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,temperature_2m_mean,shortwave_radiation_sum&timezone=Atlantic/Canary"
 
 # Call the API and read the answer as JSON
 weather_response = requests.get(WEATHER_URL)
