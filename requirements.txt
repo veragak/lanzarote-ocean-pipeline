@@ -1,0 +1,15 @@
+# Libraries the pipeline needs, with the same versions as my local environment
+# Install them all with: pip install -r requirements.txt
+
+# Extract and transform
+requests==2.34.2
+pandas==2.3.1
+
+# Load to BigQuery
+google-cloud-bigquery==3.47.0
+pyarrow==26.0.1
+pandas-gbq==0.35.4
+
+# Model and test inside BigQuery
+dbt-core==1.12.7
+dbt-bigquery==1.12.4
