@@ -20,3 +20,19 @@ models:
           - not_null
       - name: days_with_data
         description: "How many days of that month had a sea temperature value (the 12-day gap lowers February 2025)"
+  - name: monthly_waves
+    description: "Wave height per month in Puerto del Carmen, complete years 2023-2025"
+    columns:
+      - name: month
+        description: "Month number, 1 = January ... 12 = December"
+        tests:
+          - unique
+          - not_null
+      - name: avg_daily_max_wave
+        description: "Average of the daily maximum wave height (m)"
+        tests:
+          - not_null
+      - name: max_wave_height
+        description: "Highest wave of the month (m)"
+        tests:
+          - not_null
