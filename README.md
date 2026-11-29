@@ -1,5 +1,7 @@
 # Lanzarote from the Sea and from Space
 
+[![Daily ocean pipeline](https://github.com/veragak/lanzarote-ocean-pipeline/actions/workflows/daily-pipeline.yml/badge.svg)](https://github.com/veragak/lanzarote-ocean-pipeline/actions/workflows/daily-pipeline.yml)
+
 An end-to-end data project about the island where I grew up. It combines ocean and weather data from public APIs with Sentinel-2 satellite images, and turns them into a cloud data pipeline, machine learning models and an interactive dashboard.
 
 **Questions behind it**
@@ -10,15 +12,16 @@ An end-to-end data project about the island where I grew up. It combines ocean a
 
 ## Status
 
-🚧 Work in progress. Phase 1 (ocean data pipeline) is being built now.
+🚧 Work in progress. Phase 1 (ocean data pipeline) is done and runs every day on its own. Next: exploring the data and forecasting.
 
 | Step | What | Status |
 |---|---|---|
-| 1.1 Extract | Download 4 years of ocean and weather data from the Open-Meteo APIs and keep the raw JSON unchanged | ✅ Done |
+| 1.1 Extract | Download ocean and weather data from the Open-Meteo APIs, from 2022-11-23 up to today, and keep the raw JSON unchanged | ✅ Done |
 | 1.2 Transform | Hourly sea temperature → daily values, data quality check, join with daily waves and weather into one clean table | ✅ Done |
 | 1.3 Load | Load the clean table into Google BigQuery (`lanzarote-ocean.ocean.daily`) and query it with SQL | ✅ Done |
 | 1.3b Model | dbt models on BigQuery: monthly summaries of sea temperature and waves, with data tests | ✅ Done |
-| 1.4 Automate | Daily refresh with GitHub Actions | 🔜 Next |
+| 1.4 Automate | Daily run on GitHub Actions, with keyless login to Google Cloud | ✅ Done |
+| 1.5 Explore | Charts of seasons, trends and relationships in the data (EDA) | 🔜 Next |
 | 2 | Sentinel-2 satellite images (STAC), NDVI time series of La Geria vineyards | ⏳ Planned |
 | 3 | Machine learning: sea temperature forecast and land-cover classification | ⏳ Planned |
 | 4 | Interactive dashboard and map | ⏳ Planned |
@@ -31,24 +34,39 @@ An end-to-end data project about the island where I grew up. It combines ocean a
 | [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | Max wind speed and gusts, dominant wind direction, mean air temperature, solar radiation | Daily |
 
 - Location: Puerto del Carmen, Lanzarote (28.9231, -13.6658)
-- Period: 2022-11-23 to 2026-11-14 (1,453 days), Canary Islands time
+- Period: from 2022-11-23 (first day with sea temperature) up to today, in Canary Islands time. Updated every day (1,468 days on 2026-11-29).
 
-## Pipeline so far
+## Pipeline
+
+Every day at 07:00 UTC, GitHub Actions runs all the steps below on a fresh cloud machine:
 
 ```
 Open-Meteo APIs ──► extract.py ──► data/raw/*.json        (raw, never modified)
                                         │
                                         ▼
                                   transform.py ──► data/clean/daily_puerto_del_carmen.csv
-                                                    1,453 days × 11 columns
+                                                    one row per day × 11 columns
                                         │
                                         ▼
                                   load.py ──► BigQuery: lanzarote-ocean.ocean.daily
                                         │
                                         ▼
-                                  dbt (SQL) ──► ocean.monthly_sea_temp
-                                            ──► ocean.monthly_waves
+                                  dbt run  ──► ocean.monthly_sea_temp
+                                           ──► ocean.monthly_waves
+                                  dbt test ──► 10 data tests
 ```
+
+## Automation
+
+The workflow [`.github/workflows/daily-pipeline.yml`](.github/workflows/daily-pipeline.yml) runs the pipeline every day (and on demand with "Run workflow" in the Actions tab):
+
+1. Install Python 3.12 and the pinned libraries from [`requirements.txt`](requirements.txt), so the cloud machine matches my local environment.
+2. Log in to Google Cloud with **Workload Identity Federation**: GitHub gives the run a short-lived token, and Google lets only this repository act as a service account for one hour. No keys or passwords are stored anywhere.
+3. Run extract → transform → load → `dbt run` → `dbt test`. If a step fails, the next ones don't run, so broken data never reaches the tables.
+
+Security: the service account only has two BigQuery roles (Data Editor and Job User), following least privilege.
+
+The project uses the free BigQuery Sandbox, where tables expire after 60 days. The load step drops and recreates the daily table on each run, so its expiry is renewed every day.
 
 ## dbt models
 
@@ -96,8 +114,8 @@ The sea is coldest in February–March (~19 °C) and warmest in August (~23.5 °
 
 ## Tech stack
 
-- **Now:** Python, pandas, requests, Google BigQuery (SQL, Python client), dbt (models, tests), Google Cloud CLI, Git/GitHub, VS Code, conda
-- **Next:** GitHub Actions
+- **Now:** Python, pandas, requests, Google BigQuery (SQL, Python client), dbt (models, tests), GitHub Actions, Google Cloud IAM (service account, Workload Identity Federation), Google Cloud CLI, Git/GitHub, VS Code, conda
+- **Next:** matplotlib / seaborn for the exploration charts
 - **Planned:** PySTAC, Xarray, Rasterio, GeoPandas, scikit-learn / XGBoost, QGIS, Streamlit
 
 ## How to run
@@ -105,7 +123,7 @@ The sea is coldest in February–March (~19 °C) and warmest in August (~23.5 °
 ```bash
 conda create -n lanzarote python=3.12
 conda activate lanzarote
-pip install pandas requests google-cloud-bigquery pyarrow pandas-gbq dbt-bigquery
+pip install -r requirements.txt
 
 python src/extract.py     # download raw data into data/raw/
 python src/transform.py   # build the clean daily table in data/clean/
@@ -119,6 +137,8 @@ cd dbt
 dbt run                   # create the monthly tables in BigQuery
 dbt test                  # run the data tests
 ```
+
+In the cloud, the same steps run automatically every day (see [Automation](#automation)).
 
 ## Author
 
