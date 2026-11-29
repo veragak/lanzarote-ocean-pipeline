@@ -3,6 +3,7 @@
 import json
 import pandas as pd
 
+
 # Load the raw marine data
 with open("data/raw/marine_puerto_del_carmen.json") as f:
     marine = json.load(f)

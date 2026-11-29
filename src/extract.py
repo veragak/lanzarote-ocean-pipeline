@@ -4,9 +4,14 @@ from the Open-Meteo Marine API and save the raw response."""
 import json
 import requests
 from datetime import date
+from pathlib import Path
+
 
 END_DATE = date.today().isoformat()
 print("End date:", END_DATE)
+
+# Create the folder for raw data if it doesn't exist (needed on a fresh computer)
+Path("data/raw").mkdir(parents=True, exist_ok=True)
 
 # Daily wave data + hourly sea surface temperature, from the first day
 # SST is available (2022-11-23), in Canary Islands time
