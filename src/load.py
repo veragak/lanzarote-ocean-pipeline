@@ -23,6 +23,11 @@ client = bigquery.Client(project="lanzarote-ocean")
 # so running it again never creates duplicate rows
 job_config = bigquery.LoadJobConfig(write_disposition="WRITE_TRUNCATE")
 
+# Delete the table first, so BigQuery creates it again with a new
+# 60-day expiry (Sandbox). Otherwise it keeps its first expiry date.
+client.delete_table(TABLE_ID, not_found_ok=True)
+
+
 # Send the table to BigQuery and wait until it has finished
 job = client.load_table_from_dataframe(daily, TABLE_ID, job_config=job_config)
 job.result()
