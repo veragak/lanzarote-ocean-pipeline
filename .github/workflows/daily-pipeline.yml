@@ -1,0 +1,73 @@
+# Workflow: instructions for GitHub Actions to run the whole pipeline every day
+# on a borrowed computer in the cloud (a "runner"). GitHub only looks for
+# workflows in the .github/workflows/ folder.
+
+# Name shown in the Actions tab of the repo
+name: Daily ocean pipeline
+
+# WHEN it runs
+on:
+  schedule:
+    # Every day at 07:00 UTC (minute hour day-of-month month day-of-week; * = every)
+    - cron: '0 7 * * *'
+  # Also allow a manual run with the "Run workflow" button
+  workflow_dispatch:
+
+# What the runner may do with GitHub
+permissions:
+  contents: read    # read the repo, but not change it
+  id-token: write   # ask GitHub for an identity token (the "ID card" for Google Cloud)
+
+jobs:
+  pipeline:
+    # WHERE it runs: a fresh Linux (Ubuntu) computer that is deleted after the run
+    runs-on: ubuntu-latest
+
+    # WHAT it does: the steps run in order; if one fails, the next ones don't run
+    steps:
+      # uses: = a ready-made action (owner/name@version)
+      # run:  = a terminal command
+
+      # 1. Copy the repo's code onto the runner
+      - name: Download the repo
+        uses: actions/checkout@v7
+
+      # 2. Install the same Python version as my local environment
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      # 3. Install the libraries listed (with pinned versions) in requirements.txt
+      - name: Install the libraries
+        run: pip install -r requirements.txt
+
+      # 4. Log in to Google Cloud without a key (Workload Identity Federation):
+      #    GitHub's token is checked by the pool "github" in my project, and only
+      #    this repo may act as the service account, which can only use BigQuery.
+      #    Nothing here is secret: it is the address of the pool and the account name.
+      - name: Log in to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/250755247508/locations/global/workloadIdentityPools/github/providers/lanzarote-repo
+          service_account: github-pipeline@lanzarote-ocean.iam.gserviceaccount.com
+
+      # 5. Run the pipeline scripts, the same commands I run in my terminal
+      - name: Extract
+        run: python src/extract.py      # download data up to today into data/raw/
+
+      - name: Transform
+        run: python src/transform.py    # build the clean daily table in data/clean/
+
+      - name: Load to BigQuery
+        run: python src/load.py         # replace the table ocean.daily in BigQuery
+
+      # 6. Build and test the dbt models inside BigQuery
+      #    working-directory: dbt = run the command inside the dbt folder (like "cd dbt")
+      - name: dbt run
+        run: dbt run                    # rebuild monthly_sea_temp and monthly_waves
+        working-directory: dbt
+
+      - name: dbt test
+        run: dbt test                   # run the 10 data quality tests
+        working-directory: dbt
