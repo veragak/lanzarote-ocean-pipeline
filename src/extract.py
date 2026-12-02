@@ -23,7 +23,7 @@ Path("data/raw").mkdir(parents=True, exist_ok=True)
 URL = f"https://marine-api.open-meteo.com/v1/marine?latitude=28.9231&longitude=-13.6658&daily=wave_height_max,wave_direction_dominant,wave_period_max&hourly=sea_surface_temperature&start_date=2022-11-23&end_date={END_DATE}&timezone=Atlantic/Canary"
 
 # Call the API and read the answer as JSON
-response = requests.get(URL)
+response = requests.get(URL, timeout=240) # 240 seconds = 4 minutes, because the archive is slow
 # Stop here with a clear error if the API answered with an error (e.g. 400),
 # instead of saving the error message as if it were data
 response.raise_for_status()
@@ -40,7 +40,7 @@ print("Data saved!")
 WEATHER_URL = f"https://archive-api.open-meteo.com/v1/archive?latitude=28.9231&longitude=-13.6658&start_date=2022-11-23&end_date={WEATHER_END_DATE}&daily=wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,temperature_2m_mean,shortwave_radiation_sum&timezone=Atlantic/Canary"
 
 # Call the API and read the answer as JSON
-weather_response = requests.get(WEATHER_URL)
+weather_response = requests.get(WEATHER_URL, timeout=240) # 240 seconds = 4 minutes, because the archive is slow
 weather_response.raise_for_status()   # same check as above
 weather_data = weather_response.json()
 
