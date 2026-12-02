@@ -3,12 +3,17 @@ from the Open-Meteo Marine API and save the raw response."""
 
 import json
 import requests
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 
 
 END_DATE = date.today().isoformat()
 print("End date:", END_DATE)
+
+# The weather archive gets each new day a few hours late, so asking for "today"
+# early in the morning returns an error. Ask for the weather up to yesterday.
+WEATHER_END_DATE = (date.today() - timedelta(days=1)).isoformat()
+print("Weather end date:", WEATHER_END_DATE)
 
 # Create the folder for raw data if it doesn't exist (needed on a fresh computer)
 Path("data/raw").mkdir(parents=True, exist_ok=True)
@@ -19,6 +24,9 @@ URL = f"https://marine-api.open-meteo.com/v1/marine?latitude=28.9231&longitude=-
 
 # Call the API and read the answer as JSON
 response = requests.get(URL)
+# Stop here with a clear error if the API answered with an error (e.g. 400),
+# instead of saving the error message as if it were data
+response.raise_for_status()
 data = response.json()
 
 # Save the data exactly as it arrived (raw), so it can always be re-processed
@@ -29,10 +37,11 @@ print("Data saved!")
 
 
 # Getting wind temperature and others
-WEATHER_URL = f"https://archive-api.open-meteo.com/v1/archive?latitude=28.9231&longitude=-13.6658&start_date=2022-11-23&end_date={END_DATE}&daily=wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,temperature_2m_mean,shortwave_radiation_sum&timezone=Atlantic/Canary"
+WEATHER_URL = f"https://archive-api.open-meteo.com/v1/archive?latitude=28.9231&longitude=-13.6658&start_date=2022-11-23&end_date={WEATHER_END_DATE}&daily=wind_speed_10m_max,wind_gusts_10m_max,wind_direction_10m_dominant,temperature_2m_mean,shortwave_radiation_sum&timezone=Atlantic/Canary"
 
 # Call the API and read the answer as JSON
 weather_response = requests.get(WEATHER_URL)
+weather_response.raise_for_status()   # same check as above
 weather_data = weather_response.json()
 
 # Save the weather data exactly as it arrived (raw), so it can always be re-processed
