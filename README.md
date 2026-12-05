@@ -12,7 +12,7 @@ An end-to-end data project about the island where I grew up. It combines ocean a
 
 ## Status
 
-🚧 Work in progress. Phase 1 (ocean data pipeline) is done and runs every day on its own. Next: exploring the data and forecasting.
+🚧 Work in progress. Phase 1 (ocean data pipeline) is done and runs every day on its own, and the first exploration of the data is done. Next: adding 40 years of sea temperature, then forecasting.
 
 | Step | What | Status |
 |---|---|---|
@@ -21,7 +21,8 @@ An end-to-end data project about the island where I grew up. It combines ocean a
 | 1.3 Load | Load the clean table into Google BigQuery (`lanzarote-ocean.ocean.daily`) and query it with SQL | ✅ Done |
 | 1.3b Model | dbt models on BigQuery: monthly summaries of sea temperature and waves, with data tests | ✅ Done |
 | 1.4 Automate | Daily run on GitHub Actions, with keyless login to Google Cloud | ✅ Done |
-| 1.5 Explore | Charts of seasons, trends and relationships in the data (EDA) | 🔜 Next |
+| 1.5 Explore | Charts of seasons, differences between years and relationships in the data (EDA notebook) | ✅ Done |
+| 1.6 Long-term | Add about 40 years of satellite sea temperature to study warming | 🔜 Next |
 | 2 | Sentinel-2 satellite images (STAC), NDVI time series of La Geria vineyards | ⏳ Planned |
 | 3 | Machine learning: sea temperature forecast and land-cover classification | ⏳ Planned |
 | 4 | Interactive dashboard and map | ⏳ Planned |
@@ -98,6 +99,8 @@ The monthly averages match the same calculation done in pandas, which validates 
 
 ## What I found so far
 
+The charts and code behind these findings are in the exploration notebook [`notebooks/01_eda.ipynb`](notebooks/01_eda.ipynb), which reads the daily table straight from BigQuery.
+
 **Data quality.** Counting the hourly values per day showed a 12-day gap in the sea temperature (2025-01-30 to 2025-02-10) in the source data. I kept those days as missing instead of inventing values, and kept the number of hours per day (`sea_temp_hours`) as a quality flag. Whether to fill the gap will be decided in the modelling phase.
 
 **Sea temperature through the year** (monthly average, complete years 2023–2025):
@@ -108,14 +111,18 @@ The monthly averages match the same calculation done in pandas, which validates 
 
 The sea is coldest in February–March (~19 °C) and warmest in August (~23.5 °C): a range of only about 4.5 °C over the year.
 
+**Differences between years.** Comparing the years month by month, June 2023 was 2.5 °C warmer than June 2024: the 2023 heat came early, which matches the record marine heatwave in the North Atlantic that year (a hypothesis that would need data from other areas to confirm). 2024 was the mildest year (warmest winter, coolest summer), and 2026 had both extremes: the coldest month (March, 18.2 °C) and the warmest (September, 24.3 °C). Four years are too few to talk about a long-term trend, which is why the next step adds about 40 years of data.
+
+**Air and sea.** Air and sea temperature have a strong positive correlation (0.83), because both follow the seasons. Both peak in August, but the sea changes less over the year (4.4 °C range vs 7.0 °C for the air) and cools down more slowly: in December the sea is still 3 °C warmer than the air.
+
 **Waves through the year** (from `monthly_waves`): the biggest waves on average come in February–March (winter Atlantic storms, ~1.1 m daily maximum) and the calmest months are June and October (~0.8 m). The highest wave in 2023–2025 was 2.74 m, in April. Waves stay small because Puerto del Carmen is on the sheltered south-east coast.
 
-**Wind and waves.** On 82% of days, the dominant wave direction is within 45° of the dominant wind direction, and on about 6 in 10 days both come from the north-east quadrant: the signature of the trade winds (alisios).
+**Wind and waves.** On 82% of days, the dominant wave direction is within 45° of the dominant wind direction (taking into account that the compass is a circle, so 350° and 10° are only 20° apart). This suggests that the waves at Puerto del Carmen are mostly created by the local trade winds (alisios), not by distant storms.
 
 ## Tech stack
 
-- **Now:** Python, pandas, requests, Google BigQuery (SQL, Python client), dbt (models, tests), GitHub Actions, Google Cloud IAM (service account, Workload Identity Federation), Google Cloud CLI, Git/GitHub, VS Code, conda
-- **Next:** matplotlib / seaborn for the exploration charts
+- **Now:** Python, pandas, requests, Google BigQuery (SQL, Python client), dbt (models, tests), GitHub Actions, Google Cloud IAM (service account, Workload Identity Federation), Google Cloud CLI, Jupyter notebooks, matplotlib, seaborn, Git/GitHub, VS Code, conda
+- **Next:** long-term satellite sea temperature data (NOAA or Copernicus)
 - **Planned:** PySTAC, Xarray, Rasterio, GeoPandas, scikit-learn / XGBoost, QGIS, Streamlit
 
 ## How to run
