@@ -5,7 +5,7 @@ from google.cloud import bigquery
 
 # NOAA OISST v2 high resolution, monthly means, read remotely (OPeNDAP):
 # only the Lanzarote grid cell is downloaded, not the whole file
-URL = "https://psl.noaa.gov/thredds/dodsC/Datasets/noa.oisst.v2.highres/sst.mon.mean.nc"
+URL = "https://psl.noaa.gov/thredds/dodsC/Datasets/noaa.oisst.v2.highres/sst.mon.mean.nc"
 
 # Grid cell next to Puerto del Carmen (longitude in 0-360: -13.625 + 360 = 346.375)
 LAT = 28.875
