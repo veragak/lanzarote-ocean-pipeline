@@ -45,7 +45,3 @@ table = client.get_table(TABLE_ID)
 print("\n=== TABLE IN BIGQUERY ===")
 print("Table:", TABLE_ID)
 print("Rows:", table.num_rows)
-
-# NOAA long-term sea temperature (NetCDF, read remotely)
-xarray==2026.12.0
-netCDF4==1.7.4
