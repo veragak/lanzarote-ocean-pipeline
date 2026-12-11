@@ -62,6 +62,10 @@ jobs:
       - name: Load to BigQuery
         run: python src/load.py         # replace the table ocean.daily in BigQuery
 
+      - name: NOAA long-term sea temperature
+        run: python src/extract_noaa.py   # monthly SST since 1981 into ocean.sst_noaa_monthly
+        continue-on-error: true           # if NOAA's server is down, the rest still runs
+
       # 6. Build and test the dbt models inside BigQuery
       #    working-directory: dbt = run the command inside the dbt folder (like "cd dbt")
       - name: dbt run
