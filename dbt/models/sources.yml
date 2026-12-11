@@ -14,3 +14,12 @@ sources:
             tests:
               - unique      # each day appears only once
               - not_null    # no row without a date
+
+      - name: sst_noaa_monthly
+        description: "One row per month: NOAA OISST sea temperature for the grid cell next to Puerto del Carmen, since 1981 (loaded by extract_noaa.py)"
+        columns:
+          - name: month
+            description: "The month (first day of the month)"
+            tests:
+              - unique
+              - not_null

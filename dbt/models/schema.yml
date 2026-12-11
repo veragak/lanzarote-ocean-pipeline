@@ -36,3 +36,24 @@ models:
         description: "Highest wave of the month (m)"
         tests:
           - not_null
+
+
+  - name: yearly_sea_temp_noaa
+    description: "Sea temperature per complete year (12 months) from NOAA OISST, since 1982"
+    columns:
+      - name: year
+        description: "The year"
+        tests:
+          - unique
+          - not_null
+      - name: avg_sst
+        description: "Average sea temperature of the year (°C)"
+        tests:
+          - not_null
+      - name: months_with_data
+        description: "Number of months with data (always 12)"
+        tests:
+          - accepted_values:
+              arguments:
+                values: [12]
+                quote: false
