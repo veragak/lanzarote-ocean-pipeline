@@ -13,3 +13,8 @@ pandas-gbq==0.35.4
 # Model and test inside BigQuery
 dbt-core==1.12.7
 dbt-bigquery==1.12.4
+
+
+# NOAA long-term sea temperature (NetCDF, read remotely)
+xarray==2026.12.0
+netCDF4==1.7.4
