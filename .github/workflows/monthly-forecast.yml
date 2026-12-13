@@ -1,0 +1,46 @@
+# Workflow: once a month, train the forecast model on the latest NOAA data
+# and save next month's predicted sea temperature in BigQuery.
+# The data is monthly, so the forecast runs monthly (the daily pipeline keeps the NOAA table up to date).
+
+name: Monthly sea temperature forecast
+
+on:
+  schedule:
+    # Day 10 of every month at 08:00 UTC (minute hour day-of-month month day-of-week).
+    # NOAA publishes each month a few days after it ends, so by day 10 it is in BigQuery.
+    - cron: '0 8 10 * *'
+  # Also allow a manual run with the "Run workflow" button
+  workflow_dispatch:
+
+# What the runner may do with GitHub
+permissions:
+  contents: read    # read the repo
+  id-token: write   # ask GitHub for an identity token (the "ID card" for Google Cloud)
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    steps:
+      # 1. Copy the repo's code onto the runner
+      - name: Download the repo
+        uses: actions/checkout@v7
+
+      # 2. Same Python and pinned libraries as my local environment
+      - name: Install Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Install the libraries
+        run: pip install -r requirements.txt
+
+      # 3. Keyless login to Google Cloud (Workload Identity Federation), same as the daily pipeline
+      - name: Log in to Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/250755247508/locations/global/workloadIdentityPools/github/providers/lanzarote-repo
+          service_account: github-pipeline@lanzarote-ocean.iam.gserviceaccount.com
+
+      # 4. Train on all NOAA months and save next month's prediction
+      - name: Forecast next month
+        run: python src/forecast.py   # writes ocean.sst_forecast
