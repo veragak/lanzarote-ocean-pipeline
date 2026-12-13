@@ -131,6 +131,7 @@ Can next month's sea temperature be predicted? Notebook: [`notebooks/03_forecast
 - **The bias told the story.** Every model under-predicted on average (the sea keeps warming). Adding the year as a feature halved the bias (0.18 → 0.10 °C) and gave the best model.
 - **Not luck.** In a time-series cross-validation over six periods (2001–2026, each trained only on earlier years), the best model beat the baseline every time, with a stable error of 0.35–0.43 °C.
 - **In production.** [`src/forecast.py`](src/forecast.py) retrains the best model on all months and writes next month's prediction to `ocean.sst_forecast`, every month. First prediction: **21.57 °C for December 2026**.
+- **Tomorrow, from today's conditions.** A short-term extra with the daily Open-Meteo data ([`notebooks/04_daily_forecast.ipynb`](notebooks/04_daily_forecast.ipynb)), tested on June–December 2026: tomorrow's sea temperature 0.108 °C MAE vs 0.123 for "tomorrow = today"; tomorrow's highest wave 0.149 m with a random forest vs 0.175 m (−15%), driven by today's waves and wind gusts. Weather services forecast tomorrow better with full ocean and atmosphere models; this shows how much today's observations alone can tell.
 
 ## What I found so far
 
