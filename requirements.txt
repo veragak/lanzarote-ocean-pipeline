@@ -18,3 +18,7 @@ dbt-bigquery==1.12.4
 # NOAA long-term sea temperature (NetCDF, read remotely)
 xarray==2026.12.0
 netCDF4==1.7.4
+
+
+# Forecast model
+scikit-learn==1.10.0
