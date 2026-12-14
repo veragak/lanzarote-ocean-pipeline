@@ -22,3 +22,5 @@ netCDF4==1.7.4
 
 # Forecast model
 scikit-learn==1.10.0
+# Forecast for the next 12 months (SARIMA, used by src/forecast.py)
+statsmodels==0.15.0

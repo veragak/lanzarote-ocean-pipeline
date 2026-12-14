@@ -1,12 +1,14 @@
-"""Forecast: train the best model on all NOAA months and predict next month's sea temperature."""
+"""Forecast: predict next month's sea temperature (linear regression) and the next 12 months (SARIMA + drift)."""
 
 import numpy as np
 import pandas as pd
 from google.cloud import bigquery
 from sklearn.linear_model import LinearRegression
+from statsmodels.tsa.statespace.sarimax import SARIMAX
 
 SOURCE_TABLE = "lanzarote-ocean.ocean.sst_noaa_monthly"
 FORECAST_TABLE = "lanzarote-ocean.ocean.sst_forecast"
+FORECAST_12M_TABLE = "lanzarote-ocean.ocean.sst_forecast_12m"
 FEATURES = ["last_month", "last_year", "month_sin", "month_cos", "year"]
 
 # 1. Read the monthly NOAA data from BigQuery
@@ -55,3 +57,27 @@ forecast = pd.DataFrame({
 client.delete_table(FORECAST_TABLE, not_found_ok=True)
 client.load_table_from_dataframe(forecast, FORECAST_TABLE).result()
 print("Saved to", FORECAST_TABLE)
+
+# 6. The next 12 months: SARIMA + drift, the best model in notebooks/05_year_ahead_forecast.ipynb
+#    (average error 0.4 °C one month ahead, 0.6 °C a year ahead). The model's 90% band is saved,
+#    because in tests it contained the real value about 8 times out of 10.
+series = noaa.set_index("month")["sst"].asfreq("MS")
+sarima = SARIMAX(series, order=(1, 0, 0), seasonal_order=(0, 1, 1, 12), trend="c").fit(disp=False)
+year_ahead = sarima.get_forecast(steps=12)
+band = year_ahead.conf_int(alpha=0.1)
+
+next_12 = pd.DataFrame({
+    "month": [m.date() for m in year_ahead.predicted_mean.index],
+    "predicted_sst": year_ahead.predicted_mean.round(2).values,
+    "low": band.iloc[:, 0].round(2).values,
+    "high": band.iloc[:, 1].round(2).values,
+    "model": "SARIMA (1,0,0)(0,1,1,12) with drift",
+    "trained_until": last_row["month"].date(),
+})
+
+print("\n=== NEXT 12 MONTHS ===")
+print(next_12[["month", "predicted_sst", "low", "high"]].to_string(index=False))
+
+client.delete_table(FORECAST_12M_TABLE, not_found_ok=True)
+client.load_table_from_dataframe(next_12, FORECAST_12M_TABLE).result()
+print("Saved to", FORECAST_12M_TABLE)

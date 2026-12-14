@@ -73,5 +73,9 @@ jobs:
         working-directory: dbt
 
       - name: dbt test
-        run: dbt test                   # run the 10 data quality tests
+        run: dbt test                   # run the 16 data quality tests
         working-directory: dbt
+
+      # 7. Forecast tomorrow's sea temperature and highest wave from today's data
+      - name: Forecast tomorrow
+        run: python src/forecast_tomorrow.py   # writes ocean.forecast_tomorrow
