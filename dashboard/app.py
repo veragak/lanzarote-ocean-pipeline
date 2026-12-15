@@ -402,8 +402,24 @@ with tab_about:
     """)
     st.caption("All tables, including the ones built by dbt and the forecasts, are stored in Google BigQuery; "
                "the dashboard reads them from there.")
-    st.write("Every day GitHub Actions runs the pipeline on a fresh cloud machine, logging in to Google Cloud "
-             "without any stored keys. Once a month it retrains the forecast models.")
+    st.markdown("""
+**Step by step, every day (automatically):**
+
+1. **Collect.** Early every morning, GitHub Actions starts a free computer in the cloud. It downloads the latest
+   sea temperature, waves and weather for Puerto del Carmen from Open-Meteo, and the monthly sea temperature
+   measured by NOAA's satellites since 1981.
+2. **Clean.** Python turns the hourly sea temperature into one value per day, checks for missing data, and joins
+   sea, waves and weather into one table with one row per day.
+3. **Store.** The tables are loaded into Google BigQuery, a data warehouse in the cloud, where they stay
+   between runs.
+4. **Summarise and check.** dbt runs SQL inside BigQuery to build summary tables (per month and per year), then
+   runs 16 data tests, for example \"exactly one row per day\" and \"no missing averages\". If something is wrong,
+   the run fails and nothing broken reaches the dashboard.
+5. **Forecast.** A model predicts tomorrow's sea temperature and waves, and saves the result in BigQuery.
+6. **Show.** This dashboard reads those tables and turns them into the charts you see.
+
+**Once a month** (day 10), a second run retrains the models that forecast next month and the next 12 months.
+""")
 
     st.subheader("Data sources")
     st.markdown(
