@@ -1,4 +1,4 @@
-"""Dashboard: the sea around Lanzarote, from the data in BigQuery.
+"""Dashboard: the sea and weather in Lanzarote, from the data exported daily by the pipeline.
 
 Run it with:  streamlit run dashboard/app.py
 """
@@ -7,30 +7,33 @@ import altair as alt
 import numpy as np
 import pandas as pd
 import streamlit as st
-from google.cloud import bigquery
+from pathlib import Path
 
 st.set_page_config(page_title="Lanzarote ocean", page_icon="🌊", layout="wide")
 
 
 # ---------------------------------------------------------------------------
-# Data: every table comes from BigQuery through this one function.
-# st.cache_data keeps each result in memory for 1 hour, so the page doesn't
-# query BigQuery again every time someone clicks a filter.
+# Data: the daily pipeline exports the tables from BigQuery to small CSV files
+# in dashboard/data/ (src/export_dashboard_data.py) and commits them to the repo.
+# The dashboard reads those files, so it needs no keys or passwords.
+# st.cache_data keeps each file in memory for 1 hour.
 # ---------------------------------------------------------------------------
+DATA_FOLDER = Path(__file__).parent / "data"
+
+
 @st.cache_data(ttl=3600)
-def load_table(query):
-    client = bigquery.Client(project="lanzarote-ocean")
-    return client.query(query).to_dataframe()
+def load_csv(name):
+    return pd.read_csv(DATA_FOLDER / f"{name}.csv")
 
 
-daily = load_table("SELECT * FROM `lanzarote-ocean.ocean.daily` ORDER BY time")
+daily = load_csv("daily")
 daily["time"] = pd.to_datetime(daily["time"])
 
-noaa = load_table("SELECT month, sst FROM `lanzarote-ocean.ocean.sst_noaa_monthly` ORDER BY month")
+noaa = load_csv("noaa_monthly")
 noaa["month"] = pd.to_datetime(noaa["month"])
 
-yearly = load_table("SELECT * FROM `lanzarote-ocean.ocean.yearly_sea_temp_noaa` ORDER BY year")
-forecast = load_table("SELECT * FROM `lanzarote-ocean.ocean.sst_forecast`")
+yearly = load_csv("yearly_sea_temp")
+forecast = load_csv("forecast_next_month")
 
 # Readable names for the columns of the daily table (shown in the filters)
 VARIABLES = {
@@ -284,7 +287,7 @@ def forecast_chart(observed, x, y, forecast_x, forecast_y, y_title, date_format)
 
 with tab_forecast:
     st.header("Tomorrow")
-    tomorrow_table = load_table("SELECT * FROM `lanzarote-ocean.ocean.forecast_tomorrow`")
+    tomorrow_table = load_csv("forecast_tomorrow")
     tomorrow = {"date": pd.Timestamp(tomorrow_table["date"].iloc[0]),
                 "sst": tomorrow_table["predicted_sst"].iloc[0],
                 "wave": tomorrow_table["predicted_wave"].iloc[0]}
@@ -337,7 +340,7 @@ with tab_forecast:
 with tab_forecast:
     st.divider()
     st.header("Next 12 months")
-    year_ahead = load_table("SELECT * FROM `lanzarote-ocean.ocean.sst_forecast_12m` ORDER BY month")
+    year_ahead = load_csv("forecast_12_months")
     year_ahead["month"] = pd.to_datetime(year_ahead["month"])
     year_ahead = year_ahead.rename(columns={"predicted_sst": "sst"})
 
@@ -396,12 +399,13 @@ with tab_about:
             bq [label="Google BigQuery\\n(data warehouse)", fillcolor="#fde9d9"];
             dbt [label="dbt\\nsummary tables\\n+ 16 data tests"];
             ml [label="Forecast models\\n(tomorrow: daily\\nnext month, 12 months: monthly)"];
+            export [label="Daily export\\n(small public files)"];
             app [label="This dashboard", fillcolor="#e2f0d9"];
-            api -> py; noaa -> py; py -> bq; bq -> dbt; bq -> ml; dbt -> app; ml -> app;
+            api -> py; noaa -> py; py -> bq; bq -> dbt; bq -> ml; dbt -> export; ml -> export; export -> app;
         }
     """)
-    st.caption("All tables, including the ones built by dbt and the forecasts, are stored in Google BigQuery; "
-               "the dashboard reads them from there.")
+    st.caption("All tables, including the ones built by dbt and the forecasts, are stored in Google BigQuery. "
+               "Every day the tables this dashboard needs are exported to small files, which it reads.")
     st.markdown("""
 **Step by step, every day (automatically):**
 
@@ -416,7 +420,9 @@ with tab_about:
    runs 16 data tests, for example \"exactly one row per day\" and \"no missing averages\". If something is wrong,
    the run fails and nothing broken reaches the dashboard.
 5. **Forecast.** A model predicts tomorrow's sea temperature and waves, and saves the result in BigQuery.
-6. **Show.** This dashboard reads those tables and turns them into the charts you see.
+6. **Export and show.** The tables this dashboard needs are saved as small files (the data is public:
+   sea, waves and weather), and the dashboard turns them into the charts you see. This way it needs no
+   passwords or keys to reach the data warehouse.
 
 **Once a month** (day 10), a second run retrains the models that forecast next month and the next 12 months.
 """)

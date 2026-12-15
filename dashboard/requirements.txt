@@ -1,0 +1,6 @@
+# Libraries the published dashboard needs (Streamlit Community Cloud reads this file,
+# because it is in the same folder as app.py). The pipeline uses the requirements.txt at the top.
+streamlit==1.68.0
+pandas==2.3.1
+numpy==2.5.5
+altair==6.4.0

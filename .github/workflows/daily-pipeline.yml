@@ -15,7 +15,7 @@ on:
 
 # What the runner may do with GitHub
 permissions:
-  contents: read    # read the repo, but not change it
+  contents: write   # read the repo, and commit the exported dashboard data (last step)
   id-token: write   # ask GitHub for an identity token (the "ID card" for Google Cloud)
 
 jobs:
@@ -79,3 +79,16 @@ jobs:
       # 7. Forecast tomorrow's sea temperature and highest wave from today's data
       - name: Forecast tomorrow
         run: python src/forecast_tomorrow.py   # writes ocean.forecast_tomorrow
+
+      # 8. Export the tables the dashboard needs to dashboard/data/*.csv and save them in the repo,
+      #    so the published dashboard can read them without any key or password
+      - name: Export the dashboard data
+        run: python src/export_dashboard_data.py
+
+      - name: Save the dashboard data to the repo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add dashboard/data
+          git diff --cached --quiet || git commit -m "Update dashboard data"
+          git push

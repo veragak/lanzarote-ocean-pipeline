@@ -1,0 +1,2 @@
+month,predicted_sst,model,trained_until
+2026-12-01,21.57,linear regression (month as a circle + year trend),2026-11-01
