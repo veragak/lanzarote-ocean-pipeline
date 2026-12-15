@@ -1,8 +1,10 @@
 # Mac system files
 .DS_Store
-# Data files downloaded by the pipeline (not stored in Git). Only the folder at the top:
-# dashboard/data/ IS stored, because the published dashboard reads it
+# Data files made by the pipeline (not stored in main):
+# - data/: the raw and clean files
+# - dashboard/data/: the dashboard's files, published on the dashboard-data branch instead
 /data/
+dashboard/data/
 # My private learning journal
 *.docx
 # configuration files for Visual Studio Code

@@ -15,7 +15,7 @@ on:
 
 # What the runner may do with GitHub
 permissions:
-  contents: write   # read the repo, and commit the exported dashboard data (last step)
+  contents: write   # read the repo, and publish the dashboard data branch (last step)
   id-token: write   # ask GitHub for an identity token (the "ID card" for Google Cloud)
 
 jobs:
@@ -80,15 +80,19 @@ jobs:
       - name: Forecast tomorrow
         run: python src/forecast_tomorrow.py   # writes ocean.forecast_tomorrow
 
-      # 8. Export the tables the dashboard needs to dashboard/data/*.csv and save them in the repo,
-      #    so the published dashboard can read them without any key or password
+      # 8. Export the tables the dashboard needs to dashboard/data/*.csv, then publish them on a
+      #    separate branch, dashboard-data, which is overwritten every day (one commit, no history):
+      #    the published dashboard reads the files from there, with no key or password,
+      #    and main keeps only code commits
       - name: Export the dashboard data
         run: python src/export_dashboard_data.py
 
-      - name: Save the dashboard data to the repo
+      - name: Publish the dashboard data to the dashboard-data branch
         run: |
+          cd dashboard/data
+          git init -q -b dashboard-data
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add dashboard/data
-          git diff --cached --quiet || git commit -m "Update dashboard data"
-          git push
+          git add .
+          git commit -q -m "Dashboard data for $(date -u +%F)"
+          git push --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" dashboard-data

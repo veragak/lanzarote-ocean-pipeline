@@ -13,17 +13,23 @@ st.set_page_config(page_title="Lanzarote ocean", page_icon="🌊", layout="wide"
 
 
 # ---------------------------------------------------------------------------
-# Data: the daily pipeline exports the tables from BigQuery to small CSV files
-# in dashboard/data/ (src/export_dashboard_data.py) and commits them to the repo.
-# The dashboard reads those files, so it needs no keys or passwords.
+# Data: every day the pipeline exports the tables the dashboard needs from BigQuery
+# to small CSV files (src/export_dashboard_data.py) and publishes them on the
+# dashboard-data branch of the repo. The dashboard reads them from there, so it
+# needs no keys or passwords. If they can't be reached (no internet), it uses the
+# local copy in dashboard/data/, if there is one.
 # st.cache_data keeps each file in memory for 1 hour.
 # ---------------------------------------------------------------------------
-DATA_FOLDER = Path(__file__).parent / "data"
+DATA_URL = "https://raw.githubusercontent.com/veragak/lanzarote-ocean-pipeline/dashboard-data/"
+LOCAL_FOLDER = Path(__file__).parent / "data"
 
 
 @st.cache_data(ttl=3600)
 def load_csv(name):
-    return pd.read_csv(DATA_FOLDER / f"{name}.csv")
+    try:
+        return pd.read_csv(f"{DATA_URL}{name}.csv")
+    except Exception:
+        return pd.read_csv(LOCAL_FOLDER / f"{name}.csv")
 
 
 daily = load_csv("daily")
