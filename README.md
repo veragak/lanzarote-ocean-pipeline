@@ -5,6 +5,8 @@
 
 An end-to-end data project about the island where I grew up. It combines ocean and weather data from public APIs with Sentinel-2 satellite images, and turns them into a cloud data pipeline, machine learning models and an interactive dashboard.
 
+**🌊 Live dashboard: [lanzarote-ocean.streamlit.app](https://lanzarote-ocean.streamlit.app)**, updated every day by the pipeline.
+
 **Questions behind it**
 
 - How does the sea temperature around Lanzarote change through the year, and can it be predicted?
@@ -14,7 +16,7 @@ An end-to-end data project about the island where I grew up. It combines ocean a
 
 ## Status
 
-🚧 Work in progress. Phases 1 and 2 are done: the ocean data pipeline runs every day on its own, 44 years of satellite sea temperature show that the sea around Lanzarote has warmed by about 1 °C since 1982, and a forecast model predicts next month's sea temperature with half the error of a seasonal baseline, retrained automatically every month. Next: an interactive dashboard.
+🚧 Work in progress. Phases 1 to 3 are done: the ocean data pipeline runs every day on its own, 44 years of satellite sea temperature show that the sea around Lanzarote has warmed by about 1 °C since 1982, a forecast model predicts next month's sea temperature with half the error of a seasonal baseline, retrained automatically every month, and a [public dashboard](https://lanzarote-ocean.streamlit.app) shows it all, updated every day. Next: Sentinel-2 satellite images of the La Geria vineyards.
 
 | Step | What | Status |
 |---|---|---|
@@ -26,8 +28,8 @@ An end-to-end data project about the island where I grew up. It combines ocean a
 | 1.5 Explore | Charts of seasons, differences between years and relationships in the data (EDA notebook) | ✅ Done |
 | 1.6 Long-term | Monthly satellite sea temperature since 1981 (NOAA OISST) in the daily pipeline, a yearly dbt model and a warming analysis | ✅ Done |
 | 2 | Machine learning: next month's sea temperature (baseline, linear regression, random forest, XGBoost, SARIMA, time-series cross-validation), retrained and saved to BigQuery every month | ✅ Done |
-| 3 | Interactive dashboard | 🔜 Next |
-| 4 | Sentinel-2 satellite images (STAC), NDVI time series of La Geria vineyards, land-cover classification and map | ⏳ Planned |
+| 3 | Public dashboard (Streamlit), [live here](https://lanzarote-ocean.streamlit.app): today's sea and weather, every variable to explore, seasons, 44 years of sea temperature and all the forecasts. The daily pipeline publishes its data as CSV files, so the dashboard needs no keys or passwords | ✅ Done |
+| 4 | Sentinel-2 satellite images (STAC), NDVI time series of La Geria vineyards, land-cover classification and map | 🔜 Next |
 
 ## Data
 
@@ -159,9 +161,8 @@ The sea is coldest in February–March (~19 °C) and warmest in August (~23.5 °
 
 ## Tech stack
 
-- **Now:** Python, pandas, requests, Google BigQuery (SQL, Python client), dbt (models, tests), GitHub Actions, Google Cloud IAM (service account, Workload Identity Federation), Google Cloud CLI, Jupyter notebooks, matplotlib, seaborn, NumPy, xarray and NetCDF (read remotely with OPeNDAP), scikit-learn, XGBoost, statsmodels (SARIMA), Git/GitHub, VS Code, conda
-- **Next:** Streamlit for the dashboard
-- **Planned:** PySTAC, Rasterio, GeoPandas, QGIS
+- **Now:** Python, pandas, requests, Google BigQuery (SQL, Python client), dbt (models, tests), GitHub Actions, Google Cloud IAM (service account, Workload Identity Federation), Google Cloud CLI, Jupyter notebooks, matplotlib, seaborn, NumPy, xarray and NetCDF (read remotely with OPeNDAP), scikit-learn, XGBoost, statsmodels (SARIMA), Streamlit, Altair, Streamlit Community Cloud, Git/GitHub, VS Code, conda
+- **Next:** PySTAC, Rasterio, GeoPandas, QGIS
 
 ## How to run
 
