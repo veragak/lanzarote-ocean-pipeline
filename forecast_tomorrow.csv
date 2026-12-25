@@ -1,0 +1,2 @@
+date,predicted_sst,predicted_wave,trained_until,models
+2026-12-25,20.46,1.48,2026-12-24,"linear regression (sea temperature), random forest (highest wave)"
